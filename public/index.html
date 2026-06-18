@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guessing Game 🎯</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- SMOKE CANVAS (fullscreen particle layer) -->
+<canvas id="smokeCanvas"></canvas>
+
+<!-- SCREENS -->
+<div id="screen-entry" class="screen active">
+  <div class="entry-bg">
+    <div class="entry-card">
+      <div class="entry-logo">🎯</div>
+      <h1 class="entry-title">Guessing Game</h1>
+      <p class="entry-sub">Real-time multiplayer — one question, limited attempts, big points.</p>
+
+      <div class="form-group">
+        <label>Your name</label>
+        <input id="inp-name" type="text" placeholder="Enter your name..." maxlength="20" autocomplete="off" />
+      </div>
+
+      <button id="btn-create" class="btn btn-primary btn-lg">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Create a Room
+      </button>
+
+      <div class="divider"><span>or join with a code</span></div>
+
+      <div class="join-row">
+        <input id="inp-code" type="text" placeholder="Room code (e.g. AB3X)" maxlength="4" class="mono" autocomplete="off" />
+        <button id="btn-join" class="btn btn-outline">Join</button>
+      </div>
+
+      <div id="entry-error" class="error-msg hidden"></div>
+    </div>
+  </div>
+</div>
+
+<div id="screen-game" class="screen">
+  <div class="game-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="room-info">
+          <span class="room-label">Room</span>
+          <span class="room-code" id="sb-code">----</span>
+          <button class="btn-copy" id="btn-copy-code" title="Copy code">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+        <div class="phase-badge" id="sb-phase">Lobby</div>
+      </div>
+
+      <div class="players-header">
+        <span>Players</span>
+        <span id="sb-count" class="player-count-num">0</span>
+      </div>
+      <div class="player-list" id="player-list"></div>
+
+      <div class="sidebar-timer" id="sb-timer" style="display:none">
+        <div class="timer-ring-wrap">
+          <svg class="timer-ring" viewBox="0 0 80 80">
+            <circle class="ring-bg" cx="40" cy="40" r="34"/>
+            <circle class="ring-fill" id="ring-fill" cx="40" cy="40" r="34"/>
+          </svg>
+          <div class="timer-num" id="timer-num">60</div>
+        </div>
+        <div class="timer-label">seconds left</div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button id="btn-leave" class="btn btn-ghost btn-sm">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Leave room
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <main class="main">
+      <!-- Top bar -->
+      <div class="main-top">
+        <div class="main-title" id="main-title">Waiting for players...</div>
+        <div class="main-meta" id="main-meta"></div>
+      </div>
+
+      <!-- MASTER PANEL (create question / start) -->
+      <div class="master-panel" id="master-panel" style="display:none">
+        <div class="master-panel-inner">
+          <div class="panel-label" id="panel-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            You are the game master — set a question
+          </div>
+          <div class="panel-fields">
+            <input id="inp-question" type="text" placeholder="Type your question for players..." autocomplete="off" />
+            <div class="answer-wrap">
+              <input id="inp-answer" type="password" placeholder="Secret answer (case-insensitive)..." autocomplete="off" />
+              <button class="btn-toggle-answer" id="btn-toggle-answer" title="Show/hide answer">
+                <svg id="eye-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-start" class="btn btn-success btn-lg">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Start Game
+            </button>
+            <span id="start-hint" class="start-hint"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHAT -->
+      <div class="chat" id="chat"></div>
+
+      <!-- INPUT BAR -->
+      <div class="input-bar" id="input-bar">
+        <div class="input-wrap" id="input-wrap">
+          <input id="inp-guess" type="text" placeholder="Type your guess and press Enter..." autocomplete="off" maxlength="100" />
+          <div class="attempts-indicator" id="attempts-indicator">
+            <span class="att-dot" id="att-0"></span>
+            <span class="att-dot" id="att-1"></span>
+            <span class="att-dot" id="att-2"></span>
+          </div>
+          <button id="btn-guess" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+        <div class="input-status" id="input-status"></div>
+      </div>
+    </main>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/smoke.js"></script>
+<script src="/js/game.js"></script>
+</body>
+</html>
